@@ -9,6 +9,11 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+// Opt-in ABI splits for side-loadable test builds:
+//   ./gradlew assembleDebug -Pflowborn.abiSplits=true
+// Off by default so AI Studio keeps producing a single universal APK.
+val abiSplitsEnabled = providers.gradleProperty("flowborn.abiSplits").orNull == "true"
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -66,6 +71,17 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
+  }
+  // Opt-in ABI splits for side-loadable test builds.
+  if (abiSplitsEnabled) {
+    splits {
+      abi {
+        isEnable = true
+        reset()
+        include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        isUniversalApk = true
+      }
+    }
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {
