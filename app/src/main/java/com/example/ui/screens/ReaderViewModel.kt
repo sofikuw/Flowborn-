@@ -156,9 +156,10 @@ class ReaderViewModel(
                 )
             }
 
+            val preferred = targetSourceId ?: if (isNovelMedia) MultiSourceMangaRepository.SOURCE_NOVELBIN else null
             val match = runCatching {
                 multiSourceMangaRepository.findChapters(
-                    sourceId = targetSourceId,
+                    sourceId = preferred,
                     title = title,
                     altTitle = altTitle,
                     kind = mediaKind,

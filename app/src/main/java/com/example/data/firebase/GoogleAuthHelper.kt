@@ -42,7 +42,10 @@ class GoogleAuthHelper(private val context: Context) {
 
     suspend fun signInInteractive(activityContext: Context): Result<FirebaseUser> {
         return try {
-            val webClientId = context.getString(R.string.default_web_client_id)
+            val webClientId = runCatching { context.getString(R.string.default_web_client_id) }.getOrDefault("")
+            if (webClientId.isBlank() || webClientId.startsWith("YOUR_")) {
+                return Result.failure(Exception("Google sign-in not configured for this build"))
+            }
             val option = GetSignInWithGoogleOption.Builder(webClientId).build()
             val request = GetCredentialRequest.Builder()
                 .addCredentialOption(option)
@@ -67,10 +70,30 @@ class GoogleAuthHelper(private val context: Context) {
         }
     }
 
+    suspend fun signInWithGitHub(activity: android.app.Activity): Result<FirebaseUser> {
+        return try {
+            val provider = com.google.firebase.auth.OAuthProvider.newBuilder("github.com")
+                .setScopes(listOf("read:user", "user:email"))
+                .build()
+            val pending = auth.pendingAuthResult
+            val authResult = if (pending != null) {
+                pending.await()
+            } else {
+                auth.startActivityForSignInWithProvider(activity, provider).await()
+            }
+            val user = authResult.user ?: error("GitHub sign-in returned no user")
+            Result.success(user)
+        } catch (e: Exception) {
+            Log.e("GoogleAuthHelper", "GitHub sign-in failed", e)
+            Result.failure(Exception(e.message ?: "GitHub sign-in failed"))
+        }
+    }
+
     suspend fun attemptSilentSignIn(activityContext: Context): FirebaseUser? {
         if (auth.currentUser != null) return auth.currentUser
         return runCatching {
-            val webClientId = context.getString(R.string.default_web_client_id)
+            val webClientId = runCatching { context.getString(R.string.default_web_client_id) }.getOrDefault("")
+            if (webClientId.isBlank() || webClientId.startsWith("YOUR_")) return@runCatching null
             val option = GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(true)
                 .setServerClientId(webClientId)
