@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Root user document anchoring subcollections.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "ProviderPreferences": {
+      "title": "API Provider Preferences",
+      "description": "Synced API provider, fallback, and reader settings per user.",
+      "type": "object",
+      "properties": {
+        "preferredProvider": { "type": "string", "enum": ["ANILIST", "MAL", "KITSU"] },
+        "activeProvider": { "type": "string", "enum": ["ANILIST", "MAL", "KITSU"] },
+        "autoFallbackEnabled": { "type": "boolean" },
+        "preferredLanguage": { "type": "string" },
+        "readerMode": { "type": "string", "enum": ["webtoon", "rtl", "ltr"] },
+        "dataSaver": { "type": "boolean" },
+        "malUseOfficialAuth": { "type": "boolean" },
+        "kitsuUsername": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "preferredProvider",
+        "activeProvider",
+        "autoFallbackEnabled",
+        "preferredLanguage",
+        "readerMode",
+        "dataSaver",
+        "malUseOfficialAuth",
+        "kitsuUsername",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LibraryBookmark": {
+      "title": "Library Bookmark",
+      "description": "Provider-independent user bookmark and reading status.",
+      "type": "object",
+      "properties": {
+        "canonicalKey": { "type": "string" },
+        "title": { "type": "string" },
+        "cover": { "type": "string" },
+        "banner": { "type": "string" },
+        "kind": { "type": "string" },
+        "format": { "type": "string" },
+        "status": { "type": "string" },
+        "readingStatus": { "type": "string" },
+        "chaptersTotal": { "type": ["integer", "null"] },
+        "averageScore": { "type": ["integer", "null"] },
+        "aniListId": { "type": ["integer", "null"] },
+        "malId": { "type": ["integer", "null"] },
+        "kitsuId": { "type": ["string", "null"] },
+        "savedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "canonicalKey",
+        "title",
+        "cover",
+        "banner",
+        "kind",
+        "format",
+        "status",
+        "readingStatus",
+        "savedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReadingHistoryEntry": {
+      "title": "Reading History Entry",
+      "description": "Provider-independent reading progress preserved across AniList/MAL/Kitsu switches.",
+      "type": "object",
+      "properties": {
+        "canonicalKey": { "type": "string" },
+        "title": { "type": "string" },
+        "cover": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "chapterNumber": { "type": "string" },
+        "chapterLabel": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "pageIndex": { "type": "integer" },
+        "totalPages": { "type": "integer" },
+        "aniListId": { "type": ["integer", "null"] },
+        "malId": { "type": ["integer", "null"] },
+        "kitsuId": { "type": ["string", "null"] },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "canonicalKey",
+        "title",
+        "cover",
+        "chapterId",
+        "chapterNumber",
+        "chapterLabel",
+        "sourceId",
+        "pageIndex",
+        "totalPages",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MetadataCacheEntry": {
+      "title": "Metadata Cache Entry",
+      "description": "Per-user cached normalized media details for offline fallback.",
+      "type": "object",
+      "properties": {
+        "provider": { "type": "string", "enum": ["ANILIST", "MAL", "KITSU"] },
+        "originalId": { "type": "string" },
+        "canonicalKey": { "type": "string" },
+        "payloadJson": { "type": "string" },
+        "cachedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "provider",
+        "originalId",
+        "canonicalKey",
+        "payloadJson",
+        "cachedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document"
+    },
+    "/users/{userId}/provider_settings/{docId}": {
+      "schema": { "$ref": "#/entities/ProviderPreferences" },
+      "description": "Owner-only multi-API provider and reader settings"
+    },
+    "/users/{userId}/library/{mediaKey}": {
+      "schema": { "$ref": "#/entities/LibraryBookmark" },
+      "description": "Owner-only bookmarks & favourites synced across providers"
+    },
+    "/users/{userId}/history/{mediaKey}": {
+      "schema": { "$ref": "#/entities/ReadingHistoryEntry" },
+      "description": "Owner-only provider-independent reading progress"
+    },
+    "/users/{userId}/metadata_cache/{cacheKey}": {
+      "schema": { "$ref": "#/entities/MetadataCacheEntry" },
+      "description": "Owner-only cached metadata entries"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Flowborn",
+  "description": "Discover and read manga, manhwa, manhua, and light novels with trailers, story continuations, and fast offline-resilient caching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

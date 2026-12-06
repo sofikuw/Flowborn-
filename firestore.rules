@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/\\.]{2}.*');
+    }
+
+    function isValidProvider(p) {
+      return p in ['ANILIST', 'MAL', 'KITSU'];
+    }
+
+    function isValidReaderMode(m) {
+      return m in ['webtoon', 'rtl', 'ltr'];
+    }
+
+    function isValidReadingStatus(s) {
+      return s in ['reading', 'plan_to_read', 'completed', 'on_hold', 'dropped'];
+    }
+
+    function isValidKind(k) {
+      return k in ['ALL', 'MANGA', 'MANHWA', 'MANHUA', 'LIGHT_NOVEL'];
+    }
+
+    function hasImmutableCreatedAt(data) {
+      return data.createdAt is timestamp
+        && data.createdAt <= request.time
+        && (resource == null || data.createdAt == resource.data.createdAt);
+    }
+
+    function hasValidUpdatedAt(data) {
+      return data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['updatedAt'])
+        && data.keys().hasOnly(['displayName', 'email', 'updatedAt'])
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && hasValidUpdatedAt(data);
+    }
+
+    function isValidProviderSettings(data) {
+      let allowed = [
+        'preferredProvider',
+        'activeProvider',
+        'autoFallbackEnabled',
+        'preferredLanguage',
+        'readerMode',
+        'dataSaver',
+        'malUseOfficialAuth',
+        'kitsuUsername',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowed)
+        && data.keys().hasOnly(allowed)
+        && isValidProvider(data.preferredProvider)
+        && isValidProvider(data.activeProvider)
+        && data.autoFallbackEnabled is bool
+        && data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 10
+        && isValidReaderMode(data.readerMode)
+        && data.dataSaver is bool
+        && data.malUseOfficialAuth is bool
+        && data.kitsuUsername is string && data.kitsuUsername.size() <= 80
+        && hasImmutableCreatedAt(data)
+        && hasValidUpdatedAt(data);
+    }
+
+    function isValidLibraryBookmark(data, mediaKey) {
+      let required = [
+        'canonicalKey',
+        'title',
+        'cover',
+        'banner',
+        'kind',
+        'format',
+        'status',
+        'readingStatus',
+        'savedAt',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowed = [
+        'canonicalKey',
+        'title',
+        'cover',
+        'banner',
+        'kind',
+        'format',
+        'status',
+        'readingStatus',
+        'chaptersTotal',
+        'averageScore',
+        'aniListId',
+        'malId',
+        'kitsuId',
+        'savedAt',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(required)
+        && data.keys().hasOnly(allowed)
+        && data.canonicalKey is string && data.canonicalKey == mediaKey
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.cover is string && data.cover.size() <= 1000
+        && data.banner is string && data.banner.size() <= 1000
+        && isValidKind(data.kind)
+        && data.format is string && data.format.size() >= 1 && data.format.size() <= 40
+        && data.status is string && data.status.size() >= 1 && data.status.size() <= 40
+        && isValidReadingStatus(data.readingStatus)
+        && (!('chaptersTotal' in data) || data.chaptersTotal == null || (data.chaptersTotal is int && data.chaptersTotal >= 0 && data.chaptersTotal <= 100000))
+        && (!('averageScore' in data) || data.averageScore == null || (data.averageScore is int && data.averageScore >= 0 && data.averageScore <= 100))
+        && (!('aniListId' in data) || data.aniListId == null || (data.aniListId is int && data.aniListId > 0))
+        && (!('malId' in data) || data.malId == null || (data.malId is int && data.malId > 0))
+        && (!('kitsuId' in data) || data.kitsuId == null || (data.kitsuId is string && data.kitsuId.size() <= 64))
+        && data.savedAt is int && data.savedAt > 0
+        && hasImmutableCreatedAt(data)
+        && hasValidUpdatedAt(data);
+    }
+
+    function isValidReadingHistory(data, mediaKey) {
+      let required = [
+        'canonicalKey',
+        'title',
+        'cover',
+        'chapterId',
+        'chapterNumber',
+        'chapterLabel',
+        'sourceId',
+        'pageIndex',
+        'totalPages',
+        'updatedAtMs',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowed = [
+        'canonicalKey',
+        'title',
+        'cover',
+        'chapterId',
+        'chapterNumber',
+        'chapterLabel',
+        'sourceId',
+        'pageIndex',
+        'totalPages',
+        'aniListId',
+        'malId',
+        'kitsuId',
+        'updatedAtMs',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(required)
+        && data.keys().hasOnly(allowed)
+        && data.canonicalKey is string && data.canonicalKey == mediaKey
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.cover is string && data.cover.size() <= 1000
+        && data.chapterId is string && data.chapterId.size() >= 1 && data.chapterId.size() <= 500
+        && data.chapterNumber is string && data.chapterNumber.size() <= 32
+        && data.chapterLabel is string && data.chapterLabel.size() >= 1 && data.chapterLabel.size() <= 200
+        && data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 64
+        && data.pageIndex is int && data.pageIndex >= 0 && data.pageIndex <= 10000
+        && data.totalPages is int && data.totalPages >= 0 && data.totalPages <= 10000
+        && (!('aniListId' in data) || data.aniListId == null || (data.aniListId is int && data.aniListId > 0))
+        && (!('malId' in data) || data.malId == null || (data.malId is int && data.malId > 0))
+        && (!('kitsuId' in data) || data.kitsuId == null || (data.kitsuId is string && data.kitsuId.size() <= 64))
+        && data.updatedAtMs is int && data.updatedAtMs > 0
+        && hasImmutableCreatedAt(data)
+        && hasValidUpdatedAt(data);
+    }
+
+    function isValidMetadataCache(data, cacheKey) {
+      let required = [
+        'provider',
+        'originalId',
+        'canonicalKey',
+        'payloadJson',
+        'cachedAtMs',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(required)
+        && data.keys().hasOnly(required)
+        && isValidProvider(data.provider)
+        && data.originalId is string && data.originalId.size() >= 1 && data.originalId.size() <= 64
+        && data.canonicalKey is string && data.canonicalKey.size() >= 1 && data.canonicalKey.size() <= 128
+        && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 50000
+        && data.cachedAtMs is int && data.cachedAtMs > 0
+        && isValidId(cacheKey)
+        && hasImmutableCreatedAt(data)
+        && hasValidUpdatedAt(data);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId) && isValidId(userId) && isValidUserProfile(request.resource.data);
+      allow delete: if isOwner(userId);
+
+      match /provider_settings/{docId} {
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && docId == 'config' && isValidProviderSettings(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /library/{mediaKey} {
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(mediaKey) && isValidLibraryBookmark(request.resource.data, mediaKey);
+        allow delete: if isOwner(userId);
+      }
+
+      match /history/{mediaKey} {
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(mediaKey) && isValidReadingHistory(request.resource.data, mediaKey);
+        allow delete: if isOwner(userId);
+      }
+
+      match /metadata_cache/{cacheKey} {
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidMetadataCache(request.resource.data, cacheKey);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
