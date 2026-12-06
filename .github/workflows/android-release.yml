@@ -34,6 +34,17 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Configure Firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          else
+            cp ci/google-services.placeholder.json app/google-services.json
+            echo "::warning::No GOOGLE_SERVICES_JSON secret — using placeholder Firebase config. Google sign-in and cloud sync are disabled in this build."
+          fi
+
       - name: Create debug keystore
         run: |
           if [ ! -f debug.keystore ]; then
