@@ -426,15 +426,20 @@ class MultiSourceMangaRepository(
     }
 
     private fun buildQueryVariants(title: String, altTitle: String?): List<String> = buildList {
-        if (title.isNotBlank()) add(title.trim())
-        if (!altTitle.isNullOrBlank() && !altTitle.equals(title, ignoreCase = true)) {
-            add(altTitle.trim())
+        fun addNorm(v: String?) {
+            val s = v?.trim().orEmpty()
+            if (s.isBlank()) return
+            add(s)
+            val noParen = s.replace(Regex("\\([^)]*\\)"), " ").replace(Regex("\\[[^]]*\\]"), " ")
+                .replace(Regex("[:;!?]"), " ").replace(Regex("\\s+"), " ").trim()
+            if (noParen.isNotBlank()) add(noParen)
+            val noNovel = noParen.replace(Regex("(?i)\\b(light novel|web novel|novel)\\b"), " ")
+                .replace(Regex("\\s+"), " ").trim()
+            if (noNovel.isNotBlank()) add(noNovel)
         }
-        val clean = title.replace(Regex("[:;!?()\\[\\]-]"), " ").replace(Regex("\\s+"), " ").trim()
-        if (clean.isNotBlank() && !clean.equals(title, ignoreCase = true)) {
-            add(clean)
-        }
-    }.distinct()
+        addNorm(title)
+        addNorm(altTitle)
+    }.distinct().take(6)
 
     // -------------------------------------------------------------------------
     // 0. WeebCentral Extractor

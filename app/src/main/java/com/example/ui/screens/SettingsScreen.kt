@@ -387,34 +387,54 @@ fun SettingsScreen(
                                     color = colors.mist,
                                 )
                                 Text(
-                                    text = "Sign in with Google to sync bookmarks, reading history, and provider choices across devices.",
+                                    text = "Sign in to sync bookmarks, history, and settings across devices.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.mistMuted,
                                 )
                             }
                         }
-                        Button(
-                            onClick = { viewModel.signInWithGoogle(context) },
-                            enabled = !isSigningIn,
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.accent,
-                                contentColor = colors.ink,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("google_signin_button"),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            if (isSigningIn) {
-                                CircularProgressIndicator(
-                                    color = colors.ink,
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = { viewModel.signInWithGoogle(context) },
+                                enabled = !isSigningIn,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.accent,
+                                    contentColor = colors.ink,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("google_signin_button"),
+                            ) {
+                                if (isSigningIn) {
+                                    CircularProgressIndicator(
+                                        color = colors.ink,
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Text("Google", fontWeight = FontWeight.Bold)
                             }
-                            Text("Sign in with Google", fontWeight = FontWeight.Bold)
+                            OutlinedButton(
+                                onClick = {
+                                    val activity = context as? android.app.Activity
+                                    if (activity != null) viewModel.signInWithGitHub(activity)
+                                },
+                                enabled = !isSigningIn,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(0.75.dp, colors.mist.copy(alpha = 0.2f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("github_signin_button"),
+                            ) {
+                                Text("GitHub", color = colors.mist, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }

@@ -68,9 +68,11 @@ class DiscoverViewModel(
 
     init {
         viewModelScope.launch {
+            var first = true
             apiProviderManager.activeProvider
                 .collectLatest {
-                    localState.update { it.copy(items = emptyList(), page = 1, canLoadMore = true) }
+                    localState.update { s -> if (first) s else s.copy(items = emptyList(), page = 1, canLoadMore = true) }
+                    first = false
                     fetchPage(page = 1, append = false)
                 }
         }

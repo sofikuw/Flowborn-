@@ -333,12 +333,18 @@ class DetailsViewModel(
                 if (details.kind == MediaKind.LIGHT_NOVEL) {
                     activeSourceIdState.value = MultiSourceMangaRepository.SOURCE_NOVELBIN
                     activeSourceNameState.value = "NovelBin"
+                    loadChaptersForMedia(
+                        media = details,
+                        preferredSourceId = MultiSourceMangaRepository.SOURCE_NOVELBIN,
+                        forceRefresh = forceRefresh,
+                    )
+                } else {
+                    loadChaptersForMedia(
+                        media = details,
+                        preferredSourceId = null,
+                        forceRefresh = forceRefresh,
+                    )
                 }
-                loadChaptersForMedia(
-                    media = details,
-                    preferredSourceId = null,
-                    forceRefresh = forceRefresh,
-                )
             }.onFailure {
                 loadingState.value = false
                 if (mediaState.value == null) {

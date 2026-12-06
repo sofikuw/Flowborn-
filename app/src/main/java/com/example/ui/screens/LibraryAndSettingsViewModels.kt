@@ -492,6 +492,22 @@ class SettingsViewModel(
         }
     }
 
+    fun signInWithGitHub(activity: android.app.Activity) {
+        viewModelScope.launch {
+            _isSigningIn.value = true
+            googleAuthHelper.signInWithGitHub(activity)
+                .onSuccess { user ->
+                    firestoreSyncRepository.saveUserProfile(user.uid, user.displayName, user.email)
+                    syncLocalToCloudOnce(user.uid)
+                    _statusBanner.value = "Signed in as ${user.displayName ?: user.email ?: "GitHub user"}"
+                }
+                .onFailure { err ->
+                    _statusBanner.value = err.message ?: "GitHub sign-in failed"
+                }
+            _isSigningIn.value = false
+        }
+    }
+
     fun signOutGoogle() {
         viewModelScope.launch {
             googleAuthHelper.signOut()

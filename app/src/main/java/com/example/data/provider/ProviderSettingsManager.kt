@@ -133,6 +133,8 @@ class ProviderSettingsManager(
             .toString()
     }
 
+    fun hasAniListOfficialConfig(): Boolean = getEffectiveClientId(ApiProvider.ANILIST).isNotBlank() || !getAccessToken(ApiProvider.ANILIST).isNullOrBlank()
+
     suspend fun handleOAuthRedirect(uri: Uri): Result<ApiProvider> = withContext(Dispatchers.IO) {
         runCatching {
             val fragment = uri.fragment.orEmpty()

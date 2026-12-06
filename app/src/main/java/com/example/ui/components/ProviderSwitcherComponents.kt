@@ -557,7 +557,6 @@ fun ConnectTrackerDialog(
     var kitsuUser by remember { mutableStateOf("") }
     var kitsuPass by remember { mutableStateOf("") }
     var tokenInput by remember { mutableStateOf("") }
-    var customClientId by remember(provider, initialClientId) { mutableStateOf(initialClientId) }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -648,112 +647,58 @@ fun ConnectTrackerDialog(
                         Text("Sign in to Kitsu", fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    // AniList or MyAnimeList Browser OAuth + Direct Token Connection
-                    val devPortalUrl = if (provider == ApiProvider.ANILIST) {
-                        "https://anilist.co/settings/developer"
-                    } else {
-                        "https://myanimelist.net/apiconfig"
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = colors.inkCard,
-                        border = BorderStroke(0.75.dp, colors.mist.copy(alpha = 0.08f)),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                    val authUrl = builtInOAuthUrl(null)
+                    Text(
+                        text = "Connect your ${provider.displayName} account to sync reading progress.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.mistMuted,
+                    )
+                    if (!authUrl.isNullOrBlank()) {
+                        Button(
+                            onClick = {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl))) }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("tracker_open_oauth_button"),
                         ) {
-                            Text(
-                                text = "Option 1 · Browser OAuth Sign-In",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colors.mist,
-                            )
-                            Text(
-                                text = "Redirect URI for your ${provider.displayName} API client: flowborn://oauth/callback",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.mistMuted,
-                            )
-                            OutlinedTextField(
-                                value = customClientId,
-                                onValueChange = {
-                                    customClientId = it
-                                    onSaveClientId(it)
-                                },
-                                label = { Text("${provider.displayName} Client ID") },
-                                placeholder = { Text("Enter Client ID") },
-                                singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = accent,
-                                    focusedLabelColor = accent,
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("tracker_client_id_input"),
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(devPortalUrl)))
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, colors.inkBorder),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.size(15.dp), tint = colors.mist)
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text("Get Client ID", color = colors.mist, style = MaterialTheme.typography.labelMedium)
-                                }
-                                Button(
-                                    onClick = {
-                                        onSaveClientId(customClientId)
-                                        val authUrl = builtInOAuthUrl(customClientId.ifBlank { null })
-                                        if (!authUrl.isNullOrBlank()) {
-                                            runCatching {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
-                                            }
-                                        }
-                                    },
-                                    enabled = customClientId.isNotBlank() || !builtInOAuthUrl(null).isNullOrBlank(),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("tracker_open_oauth_button"),
-                                ) {
-                                    Icon(Icons.Rounded.Link, null, modifier = Modifier.size(15.dp))
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text("Open Login", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                                }
+                            Icon(Icons.Rounded.Link, null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Continue with ${provider.displayName}", fontWeight = FontWeight.Bold)
+                        }
+                        Text(
+                            text = "After authorizing, you'll return to Flowborn automatically. If not, paste the redirect URL below.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.mistMuted,
+                        )
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = colors.inkCard,
+                            border = BorderStroke(0.75.dp, colors.mist.copy(alpha = 0.08f)),
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Connect with token", style = MaterialTheme.typography.titleSmall, color = colors.mist)
+                                Text(
+                                    text = "Paste your ${provider.displayName} access token or redirect URL to connect.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.mistMuted,
+                                )
                             }
                         }
                     }
 
-                    HorizontalDivider(color = colors.mist.copy(alpha = 0.08f))
-
-                    Text(
-                        text = "Option 2 · Paste Token or Callback URL",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.mist,
-                    )
                     OutlinedTextField(
                         value = tokenInput,
                         onValueChange = { tokenInput = it },
-                        label = { Text("Access Token or flowborn://oauth/callback...") },
+                        label = { Text("Paste token or redirect URL") },
                         leadingIcon = { Icon(Icons.Rounded.Key, null, tint = accent) },
                         maxLines = 3,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accent,
                             focusedLabelColor = accent,
                         ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("tracker_token_input"),
+                        modifier = Modifier.fillMaxWidth().testTag("tracker_token_input"),
                     )
 
                     Button(
@@ -761,16 +706,13 @@ fun ConnectTrackerDialog(
                         enabled = !isBusy && tokenInput.isNotBlank(),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("tracker_verify_token_button"),
+                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("tracker_verify_token_button"),
                     ) {
                         if (isBusy) {
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(8.dp))
                         }
-                        Text("Verify & Connect ${provider.displayName}", fontWeight = FontWeight.Bold)
+                        Text("Connect ${provider.displayName}", fontWeight = FontWeight.Bold)
                     }
                 }
             }
